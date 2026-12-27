@@ -1,0 +1,10 @@
+CREATE TABLE employees(id serial PRIMARY KEY,name text,department text,salary numeric);
+CREATE TABLE sales(id serial PRIMARY KEY,region text,amount numeric,sale_date date);
+CREATE TABLE chat_history(id bigserial PRIMARY KEY,session_id text,question text,answer text,created_at timestamptz DEFAULT now());
+INSERT INTO employees(name,department,salary) VALUES ('Demo A','Engineering',80000),('Demo B','HR',60000),('Demo C','Engineering',90000);
+INSERT INTO sales(region,amount,sale_date) VALUES ('East',12000,'2026-01-01'),('West',18000,'2026-01-01');
+CREATE ROLE reader LOGIN PASSWORD 'readerdev';
+GRANT CONNECT ON DATABASE enterprise TO reader;
+GRANT USAGE ON SCHEMA public TO reader;
+GRANT SELECT ON employees,sales TO reader;
+ALTER ROLE reader SET default_transaction_read_only = on;

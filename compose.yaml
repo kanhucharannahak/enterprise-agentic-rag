@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: localdev
+      POSTGRES_DB: enterprise
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./deploy/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U app -d enterprise']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7
+  qdrant:
+    image: qdrant/qdrant:v1.13.6
+    volumes: [qdrant:/qdrant/storage]
+  tools:
+    build: .
+    command: python -m app.tools_server
+  api:
+    build: .
+    env_file: .env
+    ports: ['127.0.0.1:8000:8000']
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      qdrant:
+        condition: service_started
+      tools:
+        condition: service_started
+    volumes: [models:/root/.cache/huggingface, './data:/project/data:ro']
+  ui:
+    build: .
+    env_file: .env
+    environment:
+      API_URL: http://api:8000
+    command: streamlit run ui.py --server.address=0.0.0.0
+    ports: ['127.0.0.1:8501:8501']
+    depends_on: [api]
+  prometheus:
+    image: prom/prometheus:v3.2.1
+    volumes: ['./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro']
+    ports: ['127.0.0.1:9090:9090']
+  grafana:
+    image: grafana/grafana:11.5.2
+    ports: ['127.0.0.1:3000:3000']
+volumes:
+  pg:
+  qdrant:
+  models:

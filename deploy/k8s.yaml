@@ -1,0 +1,32 @@
+# API deployment template. Provision dependencies and secret separately.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: enterprise-rag
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: enterprise-rag}
+  template:
+    metadata:
+      labels: {app: enterprise-rag}
+    spec:
+      containers:
+      - name: api
+        image: REPLACE_WITH_ECR_IMAGE
+        ports: [{containerPort: 8000}]
+        envFrom:
+        - secretRef: {name: enterprise-rag-env}
+        readinessProbe:
+          httpGet: {path: /health, port: 8000}
+        resources:
+          requests: {cpu: '500m', memory: '2Gi'}
+          limits: {cpu: '2', memory: '4Gi'}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: enterprise-rag
+spec:
+  selector: {app: enterprise-rag}
+  ports: [{port: 8000, targetPort: 8000}]
